@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Schema Checker Report</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6f8;
+      padding: 30px;
+    }
+
+    h1 {
+      margin-bottom: 5px;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      background: #111827;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 15px 0;
+    }
+
+    .summary {
+      display: flex;
+      gap: 15px;
+      margin: 20px 0;
+    }
+
+    .card {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      min-width: 160px;
+    }
+
+    .ok {
+      color: green;
+      font-weight: bold;
+    }
+
+    .warning {
+      color: orange;
+      font-weight: bold;
+    }
+
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 20px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #111827;
+      color: white;
+    }
+
+    pre {
+      background: #f3f4f6;
+      padding: 10px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Schema Checker Report</h1>
+  <p>Compares source database schema against all client databases.</p>
+
+  <button onclick="runCheck()">Run Schema Check</button>
+
+  <div class="summary">
+    <div class="card">
+      <strong>Overall Status</strong>
+      <div id="overallStatus">Loading...</div>
+    </div>
+    <div class="card">
+      <strong>Source DB</strong>
+      <div id="sourceDb">-</div>
+    </div>
+    <div class="card">
+      <strong>Clients</strong>
+      <div id="clientCount">-</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Database</th>
+        <th>Status</th>
+        <th>Missing Tables</th>
+        <th>Missing Columns</th>
+        <th>Extra Columns</th>
+      </tr>
+    </thead>
+    <tbody id="reportBody"></tbody>
+  </table>
+
+  <script>
+    async function loadReport() {
+      const response = await fetch('/api/schema-diff');
+      const data = await response.json();
+      renderReport(data);
+    }
+
+    async function runCheck() {
+      document.getElementById('overallStatus').innerText = 'Running...';
+
+      const response = await fetch('/api/run-check', {
+        method: 'POST'
+      });
+
+      const data = await response.json();
+      renderReport(data);
+    }
+
+    function renderReport(data) {
+      document.getElementById('overallStatus').innerHTML =
+        `<span class="${data.status}">${data.status.toUpperCase()}</span>`;
+
+      document.getElementById('sourceDb').innerText = data.sourceDatabase || '-';
+      document.getElementById('clientCount').innerText = data.clientCount || 0;
+
+      const tbody = document.getElementById('reportBody');
+      tbody.innerHTML = '';
+
+      data.clients.forEach(client => {
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+          <td>${client.clientName}</td>
+          <td>${client.databaseName}</td>
+          <td><span class="${client.status.toLowerCase()}">${client.status}</span></td>
+          <td><pre>${JSON.stringify(client.missing_tables || [], null, 2)}</pre></td>
+          <td><pre>${JSON.stringify(client.missing_columns || [], null, 2)}</pre></td>
+          <td><pre>${JSON.stringify(client.extra_columns || [], null, 2)}</pre></td>
+        `;
+
+        tbody.appendChild(row);
+      });
+    }
+
+    loadReport();
+  </script>
+</body>
+</html>

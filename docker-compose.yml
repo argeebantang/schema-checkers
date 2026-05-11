@@ -1,0 +1,39 @@
+
+services:
+  schema-checker:
+    build: .
+    container_name: schema-checker
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    depends_on:
+      - mysql-dev
+    networks:
+      - tms-network
+
+  mysql-dev:
+    image: mysql:8.0
+    container_name: mysql-dev
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    networks:
+      - tms-network
+
+  adminer:
+    image: adminer
+    container_name: adminer
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql-dev
+    networks:
+      - tms-network
+
+networks:
+  tms-network:
+    driver: bridge
